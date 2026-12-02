@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sabi-consults",
+  // cloudflare-worker.ts wraps the OpenNext build (.open-next/worker.js) to add the daily email run
+  "main": "cloudflare-worker.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // the page cache (pages that refresh on a timer or when branding/settings are saved)
+  "kv_namespaces": [
+    { "binding": "NEXT_INC_CACHE_KV", "id": "c39603220e8e4b13a1e6385ee2569e30" },
+    { "binding": "NEXT_TAG_CACHE_KV", "id": "c39603220e8e4b13a1e6385ee2569e30" }
+  ],
+  // resizes photos for next/image (what Vercel's image optimiser did)
+  "images": { "binding": "IMAGES" },
+  // lets the daily run call this Worker's own /api/email/worker route
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "sabi-consults" }],
+  // 07:05 UTC daily: the backup for Supabase pg_cron, as the Vercel cron was
+  "triggers": { "crons": ["5 7 * * *"] },
+  "observability": { "enabled": true },
+  // the live site: routes run the Worker in front of the proxied (orange-cloud) @ and www records
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "sabiconsults.com.ng/*", "zone_name": "sabiconsults.com.ng" },
+    { "pattern": "www.sabiconsults.com.ng/*", "zone_name": "sabiconsults.com.ng" }
+  ]
+}

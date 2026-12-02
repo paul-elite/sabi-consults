@@ -10,7 +10,10 @@ import { BOT_UA, classifySource, decodeHeader, parseUserAgent } from '@/lib/visi
 const VISITOR_COOKIE = 'sabi_vid'
 const ONE_YEAR = 60 * 60 * 24 * 365
 
-export function proxy(request: NextRequest, event: NextFetchEvent) {
+// Kept as middleware.ts (the Edge runtime), not proxy.ts: the site runs on Cloudflare Workers through
+// OpenNext, whose support for Node-runtime proxy files is experimental and broke on any request that
+// carried a cookie (2026-11-25). Everything here uses web APIs only.
+export function middleware(request: NextRequest, event: NextFetchEvent) {
   const h = request.headers
   const isPage =
     request.method === 'GET' &&
@@ -73,7 +76,7 @@ async function record(request: NextRequest, visitorId: string, url: string, key:
       utm_medium: utm('utm_medium'),
       utm_campaign: utm('utm_campaign'),
       country: h.get('x-vercel-ip-country') || h.get('cf-ipcountry') || null,
-      region: decodeHeader(h.get('x-vercel-ip-country-region')),
+      region: decodeHeader(h.get('x-vercel-ip-country-region') || h.get('cf-region')),
       city: decodeHeader(h.get('x-vercel-ip-city') || h.get('cf-ipcity')),
       ...parseUserAgent(userAgent),
       is_bot: !userAgent || BOT_UA.test(userAgent),

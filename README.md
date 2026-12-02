@@ -96,3 +96,13 @@ Tailwind classes such as `bg-brand`, `text-ink` and `bg-surface` use those varia
 
 ## Scripts
 `npm run dev` · `npm run build` · `npm start` · `npm run typecheck`
+
+## Hosting on Cloudflare
+
+The site runs on Cloudflare Workers through OpenNext (Worker `sabi-consults`).
+
+- Deploy: `./scripts/deploy-cloudflare.sh` (builds in a scratch copy so `.env.local` is never baked into the Worker).
+- Public build-time values: `.env.cloudflare`. Secrets: `npx wrangler secret put NAME` (same names as `.env.local.example`).
+- `cloudflare-worker.ts` wraps the build: it passes the visitor's city/region as headers and runs the daily email job (`triggers.crons` in `wrangler.jsonc`, replacing the Vercel cron).
+- Pages that refresh on a timer or after branding/settings changes are cached in Workers KV; photos are resized by the Images binding.
+- Visit logging is `src/middleware.ts`, not `proxy.ts`: OpenNext's Node-proxy support failed on requests with cookies.

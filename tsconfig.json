@@ -36,6 +36,8 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
+    ".open-next",
+    "cloudflare-worker.ts",
     "node_modules"
   ]
 }

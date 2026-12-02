@@ -47,12 +47,12 @@ export function resetLimit(key: string) {
 }
 
 /**
- * The visitor's IP. Vercel sets x-real-ip and overwrites x-forwarded-for, so
- * neither can be spoofed there; the fallback keeps local development working.
+ * The visitor's IP. Cloudflare sets cf-connecting-ip (Vercel set x-real-ip), which a visitor
+ * can't spoof; the fallback keeps local development working.
  */
 export function clientIp(request: NextRequest | Request): string {
   const h = request.headers
-  return (h.get('x-real-ip') || h.get('x-forwarded-for')?.split(',')[0] || 'unknown').trim().slice(0, 64)
+  return (h.get('cf-connecting-ip') || h.get('x-real-ip') || h.get('x-forwarded-for')?.split(',')[0] || 'unknown').trim().slice(0, 64)
 }
 
 /**

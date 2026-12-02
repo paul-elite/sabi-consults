@@ -159,13 +159,21 @@ const statusNote = (s: string) => s === 'sold' ? 'Sold' : s === 'pending' ? 'Off
 /* ----------------------------------------------------------------- blocks */
 
 const FONT = `font-family:Arial,'Helvetica Neue',Helvetica,sans-serif`
+// Headings in a serif, after the logo's "SABI" (Georgia is on every mail client)
+const SERIF = `font-family:Georgia,'Times New Roman',Times,serif`
 const MUTED = '#5f6368'
+// The logo's gold, used once as a thin line under the header
+const GOLD = '#FFC829'
+// The page behind the card: the site's warm off-white, a shade deeper so the white card stands on it
+const GROUND = '#f1eee8'
+// The footer's band: the site's own surface colour
+const SURFACE = '#f8f6f3'
 
 function button(label: string, href: string, color: string): string {
   const url = safeHref(href)
   if (!url) return ''
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px"><tr>
-<td style="border-radius:8px;background:${color}"><a href="${esc(url)}" style="display:inline-block;padding:13px 22px;${FONT};font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:8px">${label}</a></td></tr></table>`
+<td style="border-radius:10px;background:${color}"><a href="${esc(url)}" style="display:inline-block;padding:14px 26px;${FONT};font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:10px">${label}</a></td></tr></table>`
 }
 
 function rowsTable(rows: [string, string][]): string {
@@ -281,8 +289,8 @@ export function renderEmail(
       }
       const h = first.match(/^(#{1,2})\s+(.*)$/)
       if (h && g.length === 1) {
-        const size = h[1].length === 1 ? 22 : 18
-        html.push(`<h${h[1].length} style="margin:8px 0 12px;${FONT};font-size:${size}px;line-height:1.3;color:#1a1a1a">${inline(substitute(esc(h[2]), vars, 'html'))}</h${h[1].length}>`)
+        const size = h[1].length === 1 ? 26 : 19
+        html.push(`<h${h[1].length} style="margin:6px 0 14px;${SERIF};font-size:${size}px;font-weight:bold;line-height:1.25;letter-spacing:-.01em;color:#0D2543">${inline(substitute(esc(h[2]), vars, 'html'))}</h${h[1].length}>`)
         text.push(substitute(h[2], vars, 'text').toUpperCase())
         continue
       }
@@ -312,19 +320,29 @@ function footerText(o: LayoutOptions): string {
 }
 
 function layout(subject: string, preheader: string, content: string, o: LayoutOptions): string {
-  // SVG logos don't show in Gmail or Outlook, so only raster logos are used
-  const logo = o.logoUrl && /\.(png|jpe?g|gif|webp)(\?|$)/i.test(o.logoUrl) ? absoluteUrl(o.logoUrl, o.siteUrl) : ''
-  const header = logo
-    ? `<img src="${esc(logo)}" alt="${esc(o.brandName)}" height="36" style="display:block;height:36px;width:auto;border:0">`
-    : `<span style="${FONT};font-size:20px;font-weight:bold;color:${o.brandColor};letter-spacing:-.01em">${esc(o.brandName)}</span>`
+  /* The Sabi layout (2026-11-27). A white card on the site's warm ground: a brand-blue header with the
+     white logo and a thin gold line under it, the message, then a footer band with the office's
+     address, phone and WhatsApp, why the email came and (for follow-up and marketing) the links to
+     change preferences. Tables and inline styles, so Gmail, Outlook and Apple Mail agree.
+     The logo: SVG doesn't show in Gmail or Outlook, so the header uses a PNG. A raster logo set in the
+     site's branding is shown on a white header instead (its colours are unknown); otherwise the
+     built-in white Sabi logo goes on the brand colour. */
+  const custom = o.logoUrl && /\.(png|jpe?g|gif|webp)(\?|$)/i.test(o.logoUrl) ? absoluteUrl(o.logoUrl, o.siteUrl) : ''
+  const logo = custom || absoluteUrl('/email/logo-white.png', o.siteUrl)
+  const headBg = custom ? '#ffffff' : o.brandColor
+  const header = `<a href="${esc(o.siteUrl)}" data-notrack="1" style="text-decoration:none"><img src="${esc(logo)}" alt="${esc(o.brandName)}" height="34" style="display:block;height:34px;width:auto;border:0;${FONT};font-size:18px;font-weight:bold;color:${custom ? o.brandColor : '#ffffff'}"></a>`
   const why = o.audience === 'marketing'
     ? 'You’re receiving this because you subscribed to updates from us.'
     : o.audience === 'service'
       ? 'You’re receiving this because you made an enquiry with us.'
       : o.audience === 'internal' ? 'Internal notification for the sales team.' : ''
   const links = (o.audience === 'marketing' || o.audience === 'service') && (o.prefsUrl || o.unsubscribeUrl)
-    ? `<p style="margin:10px 0 0;${FONT};font-size:12px;color:${MUTED}">${o.prefsUrl ? `<a href="${esc(o.prefsUrl)}" data-notrack="1" style="color:${MUTED}">Email preferences</a>` : ''}${o.prefsUrl && o.unsubscribeUrl ? ' &nbsp;·&nbsp; ' : ''}${o.unsubscribeUrl ? `<a href="${esc(o.unsubscribeUrl)}" data-notrack="1" style="color:${MUTED}">Unsubscribe</a>` : ''}</p>`
+    ? `<p style="margin:12px 0 0;${FONT};font-size:12px;color:${MUTED}">${o.prefsUrl ? `<a href="${esc(o.prefsUrl)}" data-notrack="1" style="color:${MUTED}">Email preferences</a>` : ''}${o.prefsUrl && o.unsubscribeUrl ? ' &nbsp;·&nbsp; ' : ''}${o.unsubscribeUrl ? `<a href="${esc(o.unsubscribeUrl)}" data-notrack="1" style="color:${MUTED}">Unsubscribe</a>` : ''}</p>`
     : ''
+  const phone = o.phone ? `<a href="tel:${esc(o.phone.replace(/[^\d+]/g, ''))}" data-notrack="1" style="color:#1a1a1a;text-decoration:none">${esc(o.phone)}</a>` : ''
+  const wa = o.whatsapp ? `<a href="https://wa.me/${esc(o.whatsapp)}" style="color:#128C7E;text-decoration:none;font-weight:bold">WhatsApp</a>` : ''
+  const contact = [phone, wa].filter(Boolean).join(' &nbsp;·&nbsp; ')
+  const year = new Date().getFullYear()
   return `<!DOCTYPE html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
@@ -332,26 +350,30 @@ function layout(subject: string, preheader: string, content: string, o: LayoutOp
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="x-apple-disable-message-reformatting">
 <meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
 <title>${esc(subject)}</title>
 <style>
-  @media (max-width:620px){ .wrap{padding:12px 0 !important} .card{border-radius:0 !important} .pad{padding:24px 18px !important} }
+  @media (max-width:620px){ .wrap{padding:0 !important} .card{border-radius:0 !important} .pad{padding-left:20px !important;padding-right:20px !important} .head{padding:18px 20px !important} }
   a{color:${o.brandColor}}
 </style>
 </head>
-<body style="margin:0;padding:0;background:#f2f3f5;-webkit-text-size-adjust:100%">
+<body style="margin:0;padding:0;background:${GROUND};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${esc(preheader)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f3f5">
-<tr><td align="center" class="wrap" style="padding:28px 12px">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="card" style="width:100%;max-width:600px;background:#ffffff;border-radius:14px">
-<tr><td class="pad" style="padding:26px 32px 6px">${header}</td></tr>
-<tr><td class="pad" style="padding:18px 32px 12px">${content}</td></tr>
-<tr><td class="pad" style="padding:18px 32px 26px;border-top:1px solid #ececec">
-<p style="margin:0;${FONT};font-size:13px;color:#1a1a1a;font-weight:bold">${esc(o.brandName)}</p>
-<p style="margin:4px 0 0;${FONT};font-size:12px;line-height:1.5;color:${MUTED}">${[o.address, o.phone].filter(Boolean).map(esc).join(' · ')}</p>
-${why ? `<p style="margin:10px 0 0;${FONT};font-size:12px;line-height:1.5;color:${MUTED}">${why}</p>` : ''}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${GROUND}">
+<tr><td align="center" class="wrap" style="padding:32px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="card" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden">
+<tr><td class="head" style="padding:22px 32px;background:${headBg};border-radius:16px 16px 0 0">${header}</td></tr>
+<tr><td style="height:4px;line-height:4px;font-size:0;background:${GOLD}">&nbsp;</td></tr>
+<tr><td class="pad" style="padding:32px 36px 14px">${content}</td></tr>
+<tr><td class="pad" style="padding:22px 36px 26px;background:${SURFACE};border-top:1px solid #ece8e1;border-radius:0 0 16px 16px">
+<p style="margin:0;${SERIF};font-size:15px;color:#0D2543;font-weight:bold">${esc(o.brandName)}</p>
+${o.address ? `<p style="margin:6px 0 0;${FONT};font-size:12px;line-height:1.55;color:${MUTED}">${esc(o.address)}</p>` : ''}
+${contact ? `<p style="margin:6px 0 0;${FONT};font-size:13px;line-height:1.55;color:#1a1a1a">${contact}</p>` : ''}
+${why ? `<p style="margin:14px 0 0;${FONT};font-size:12px;line-height:1.55;color:${MUTED}">${why}</p>` : ''}
 ${links}
 </td></tr>
 </table>
+<p style="margin:16px 0 0;${FONT};font-size:11px;color:#9c9890">© ${year} ${esc(o.brandName)} &nbsp;·&nbsp; <a href="${esc(o.siteUrl)}" data-notrack="1" style="color:#9c9890">${esc(o.siteUrl.replace(/^https?:\/\//, ''))}</a></p>
 </td></tr>
 </table>
 </body>
