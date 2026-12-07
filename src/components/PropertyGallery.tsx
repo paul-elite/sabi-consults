@@ -1,12 +1,13 @@
 'use client'
 
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Cancel01Icon, ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, ArrowLeft01Icon, ArrowRight01Icon, GridViewIcon } from '@hugeicons/core-free-icons'
 
 import { useRef, useState } from 'react'
 import Image from 'next/image'
 
-/** Swipeable on phones (scroll-snap), grid of three on desktop, full-screen viewer on tap. */
+/** Swipeable on phones (scroll-snap), a photo mosaic on desktop (after Zillow and Airbnb, via Mobbin, 2026-12-07),
+    full-screen viewer on tap. */
 export default function PropertyGallery({ images, title }: { images: string[]; title: string }) {
   const [index, setIndex] = useState(0)
   const [viewer, setViewer] = useState<number | null>(null)
@@ -19,17 +20,17 @@ export default function PropertyGallery({ images, title }: { images: string[]; t
 
   if (images.length === 0) {
     return (
-      <div className="rounded-xl overflow-hidden aspect-[4/3] sm:aspect-[21/9] bg-brand-soft grid place-items-center text-brand/40 text-sm">
+      <div className="max-w-7xl mx-auto lg:px-8"><div className="lg:rounded-2xl overflow-hidden aspect-[4/3] sm:aspect-[21/9] bg-neutral-100 grid place-items-center text-neutral-400 text-sm">
         Photos coming soon
-      </div>
+      </div></div>
     )
   }
 
   return (
     <>
-      {/* Phones and tablets: swipe */}
-      <div className="relative lg:hidden rounded-xl overflow-hidden">
-        <div ref={track} onScroll={onScroll} className="flex overflow-x-auto snap-x snap-mandatory scrollbar-none aspect-[4/3] sm:aspect-[16/9] bg-brand-soft">
+      {/* Phones and tablets: swipe, edge to edge, with dots */}
+      <div className="relative lg:hidden">
+        <div ref={track} onScroll={onScroll} className="flex overflow-x-auto snap-x snap-mandatory scrollbar-none aspect-[4/3] sm:aspect-[16/9] bg-neutral-100">
           {images.map((src, i) => (
             <button key={src + i} type="button" onClick={() => setViewer(i)} className="relative shrink-0 w-full h-full snap-center" aria-label={`Open photo ${i + 1} of ${images.length}`}>
               <Image src={src} alt={i === 0 ? title : ''} fill priority={i === 0} className="object-cover text-transparent" sizes="100vw" />
@@ -37,24 +38,37 @@ export default function PropertyGallery({ images, title }: { images: string[]; t
           ))}
         </div>
         {images.length > 1 && (
-          <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-black/60 text-white text-xs font-medium tabular-nums">
-            {index + 1} / {images.length}
-          </span>
+          <>
+            <div className="absolute bottom-3 inset-x-0 flex justify-center gap-1.5 pointer-events-none" aria-hidden="true">
+              {images.slice(0, 8).map((src, i) => <span key={src + i} className={`h-1.5 rounded-full bg-white shadow-sm transition-[width,opacity] duration-200 ease-out ${i === index ? 'w-4 opacity-100' : 'w-1.5 opacity-60'}`} />)}
+            </div>
+            <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/55 text-white text-xs font-medium tabular-nums">{index + 1} / {images.length}</span>
+          </>
         )}
       </div>
 
-      {/* Desktop: large photo plus two */}
-      <div className="hidden lg:grid max-w-7xl mx-auto px-8 pt-6 grid-cols-4 grid-rows-2 gap-2 h-[480px]">
-        {images.slice(0, 3).map((src, i) => (
-          <button key={src + i} type="button" onClick={() => setViewer(i)}
-            className={`relative overflow-hidden bg-brand-soft rounded-xl group ${i === 0 ? 'col-span-3 row-span-2' : ''} ${images.length === 1 ? 'col-span-4' : ''} ${images.length === 2 && i === 1 ? 'row-span-2' : ''}`}
-            aria-label={`Open photo ${i + 1} of ${images.length}`}>
-            <Image src={src} alt={i === 0 ? title : ''} fill priority={i === 0} className="object-cover text-transparent transition-transform duration-500 group-hover:scale-[1.02]" sizes={i === 0 ? '75vw' : '25vw'} />
-            {i === 2 && images.length > 3 && (
-              <span className="absolute inset-0 bg-black/40 grid place-items-center text-white font-medium">+{images.length - 3} photos</span>
-            )}
-          </button>
-        ))}
+      {/* Desktop: one mosaic with rounded outer corners; the first photo leads, up to four more beside it */}
+      <div className="hidden lg:block max-w-7xl mx-auto px-8">
+        <div className={`relative grid gap-2 h-[460px] rounded-2xl overflow-hidden ${images.length === 1 ? 'grid-cols-1' : images.length === 2 ? 'grid-cols-3' : 'grid-cols-4 grid-rows-2'}`}>
+          {images.slice(0, 5).map((src, i) => {
+            const n = Math.min(images.length, 5)
+            const span = n === 1 ? '' : n === 2 ? (i === 0 ? 'col-span-2' : '')
+              : i === 0 ? 'col-span-2 row-span-2'
+              : n === 3 ? 'col-span-2'
+              : n === 4 && i === 1 ? 'col-span-2' : ''
+            return (
+              <button key={src + i} type="button" onClick={() => setViewer(i)} className={`relative overflow-hidden bg-neutral-100 group ${span}`} aria-label={`Open photo ${i + 1} of ${images.length}`}>
+                <Image src={src} alt={i === 0 ? title : ''} fill priority={i === 0} className="object-cover text-transparent transition-[transform,filter] duration-300 ease-out group-hover:scale-[1.02] group-hover:brightness-95" sizes={i === 0 ? '50vw' : '25vw'} />
+              </button>
+            )
+          })}
+          {images.length > 1 && (
+            <button type="button" onClick={() => setViewer(0)} className="absolute bottom-4 right-4 h-10 px-4 inline-flex items-center gap-2 rounded-lg bg-white text-ink text-sm font-medium shadow-md transition-transform duration-150 ease-out active:scale-[0.97] hover:bg-neutral-50">
+              <HugeiconsIcon icon={GridViewIcon} className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+              See all {images.length} photos
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Full-screen viewer */}

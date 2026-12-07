@@ -126,12 +126,12 @@ export default function AbujaMap({
         doubleClickZoom: interactive,
       })
 
-      // CARTO Voyager: cleaner, more colourful than default OSM tiles (no API key needed).
+      // OpenStreetMap's own tiles (2026-12-07): CARTO's basemaps began stamping "API KEY REQUIRED" on keyless tiles.
       // Saturation is lifted further in CSS (.leaflet-tile-pane in globals.css).
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: 'abcd',
-        maxZoom: 20,
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        subdomains: 'abc',
+        maxZoom: 19,
       }).addTo(map)
       if (window.matchMedia('(max-width: 639px)').matches && interactive) map.zoomControl.setPosition('bottomright')
 
