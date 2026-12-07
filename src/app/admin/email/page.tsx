@@ -14,7 +14,7 @@ interface Overview {
   }
   audience: { total: number; subscribed: number; pending: number; unsubscribed: number; suppressed: number }
   queue: { pending: number; failed: number; failedRuns: number; heldReason: string | null }
-  health: { apiKey: boolean; webhookSecret: boolean; cronSecret: boolean; siteUrl: string; siteUrlExplicit: boolean; senderAddress: string | null; lastWorker: { started_at: string; ok: boolean | null; error: string | null } | null; lastWebhookAt: string | null }
+  health: { provider?: string; apiKey: boolean; webhookSecret: boolean; cronSecret: boolean; siteUrl: string; siteUrlExplicit: boolean; senderAddress: string | null; lastWorker: { started_at: string; ok: boolean | null; error: string | null } | null; lastWebhookAt: string | null }
   recent: { id: string; to_email: string; category: string; template_key: string; subject: string | null; status: string; status_reason: string | null; created_at: string; sent_at: string | null }[]
 }
 
@@ -27,9 +27,9 @@ function OverviewPage() {
   const h = data?.health
   const workerFresh = h?.lastWorker && Date.now() - new Date(h.lastWorker.started_at).getTime() < 10 * 60_000
   const checklist = h ? [
-    { ok: h.apiKey, label: 'Email provider connected', fix: 'Add RESEND_API_KEY in Vercel environment variables' },
-    { ok: !!h.senderAddress, label: 'Sender address set', fix: 'Set it in Email settings (must be on a domain verified in Resend)' },
-    { ok: h.webhookSecret, label: 'Delivery tracking (webhooks) configured', fix: 'Add RESEND_WEBHOOK_SECRET and the webhook URL in Resend' },
+    { ok: h.apiKey, label: 'Email provider connected', fix: 'Add the Cloudflare EMAIL binding (or a RESEND_API_KEY) and redeploy' },
+    { ok: !!h.senderAddress, label: 'Sender address set', fix: 'Set it in Email settings (an address @news.sabiconsults.com.ng)' },
+    ...(h.provider === 'cloudflare' ? [] : [{ ok: h.webhookSecret, label: 'Delivery tracking (webhooks) configured', fix: 'Add RESEND_WEBHOOK_SECRET and the webhook URL in Resend' }]),
     { ok: h.cronSecret && !!workerFresh, label: 'Background sending running', fix: h.cronSecret ? 'The scheduler hasn’t run in the last 10 minutes' : 'Add CRON_SECRET and the scheduled job (see Email settings)' },
     { ok: h.siteUrlExplicit, label: 'Website address set for links', fix: `Set NEXT_PUBLIC_SITE_URL (links currently use ${h.siteUrl})` },
   ] : []

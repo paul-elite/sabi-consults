@@ -2,6 +2,7 @@
 // business settings come from site_settings so admins can change them.
 // Server-only: imported by API routes and workers, never by client components.
 import { serviceClient } from '@/lib/auth'
+import { providerName } from './provider'
 
 export type Db = NonNullable<ReturnType<typeof serviceClient>>
 
@@ -84,9 +85,11 @@ export function clearSettingsCache() { cache = null }
 
 /** What is configured on the server. Values themselves are never sent to the browser. */
 export function providerStatus() {
+  const provider = providerName()
   return {
-    provider: 'resend',
-    apiKey: !!process.env.RESEND_API_KEY,
+    provider: provider || 'none',
+    // "connected": Cloudflare's EMAIL binding on the Worker, or a Resend key
+    apiKey: provider !== null,
     webhookSecret: !!process.env.RESEND_WEBHOOK_SECRET,
     cronSecret: !!process.env.CRON_SECRET,
     siteUrl: siteUrl(),

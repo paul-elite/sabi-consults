@@ -13,6 +13,8 @@
   ],
   // resizes photos for next/image (what Vercel's image optimiser did)
   "images": { "binding": "IMAGES" },
+  // Cloudflare Email Sending (2026-12-07): the email system sends through this, from news.sabiconsults.com.ng
+  "send_email": [{ "name": "EMAIL" }],
   // lets the daily run call this Worker's own /api/email/worker route
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "sabi-consults" }],
   // 07:05 UTC daily: the backup for Supabase pg_cron, as the Vercel cron was

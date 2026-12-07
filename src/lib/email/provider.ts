@@ -1,5 +1,8 @@
-// Resend API (https://resend.com/docs/api-reference). Called only from the server.
+// Sending email. Called only from the server.
+// Cloudflare Email Sending first (the Worker's `EMAIL` send_email binding, wired 2026-12-07, sending from
+// news.sabiconsults.com.ng), then the Resend API (https://resend.com/docs/api-reference) if RESEND_API_KEY is set.
 import { createHmac, timingSafeEqual } from 'crypto'
+import { getCloudflareContext } from '@opennextjs/cloudflare'
 
 export interface OutgoingEmail {
   from: string
@@ -17,7 +20,61 @@ export type SendResult =
   | { ok: true; id: string }
   | { ok: false; retryable: boolean; error: string }
 
-export const providerConfigured = () => !!process.env.RESEND_API_KEY
+interface CfEmailBinding {
+  send(message: {
+    from: { name?: string; email: string } | string
+    to: string | string[]
+    subject: string
+    html?: string
+    text?: string
+    replyTo?: string
+    headers?: Record<string, string>
+  }): Promise<{ messageId?: string } | void>
+}
+
+/** The Worker's Cloudflare Email Sending binding, or null outside the Worker (local dev, builds). */
+export function cloudflareEmail(): CfEmailBinding | null {
+  try {
+    const env = getCloudflareContext().env as unknown as { EMAIL?: CfEmailBinding }
+    return env.EMAIL ?? null
+  } catch {
+    return null
+  }
+}
+
+export const providerName = (): 'cloudflare' | 'resend' | null =>
+  cloudflareEmail() ? 'cloudflare' : process.env.RESEND_API_KEY ? 'resend' : null
+
+export const providerConfigured = () => providerName() !== null
+
+/** "Name <address>" → its parts */
+function splitFrom(from: string): { name?: string; email: string } {
+  const m = from.match(/^\s*(.*?)\s*<([^>]+)>\s*$/)
+  return m ? { name: m[1].replace(/^"|"$/g, '') || undefined, email: m[2].trim() } : { email: from.trim() }
+}
+
+export async function sendViaCloudflare(binding: CfEmailBinding, email: OutgoingEmail): Promise<SendResult> {
+  try {
+    const res = await binding.send({
+      from: splitFrom(email.from), to: email.to, subject: email.subject, html: email.html, text: email.text,
+      replyTo: email.replyTo || undefined, headers: email.headers,
+    })
+    const id = (res && typeof res === 'object' && 'messageId' in res && res.messageId) || `cf-${email.idempotencyKey}`
+    return { ok: true, id: String(id) }
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err)
+    // Address and sender problems won't fix themselves; anything else (limits, network) is worth retrying
+    const permanent = /invalid|not allowed|unverified|forbidden|reject|recipient/i.test(error)
+    return { ok: false, retryable: !permanent, error: `cloudflare ${error}`.slice(0, 300) }
+  }
+}
+
+/** Sends through whichever provider is configured: Cloudflare first, then Resend. */
+export async function sendEmail(email: OutgoingEmail): Promise<SendResult & { provider: 'cloudflare' | 'resend' }> {
+  const cf = cloudflareEmail()
+  if (cf) return { ...(await sendViaCloudflare(cf, email)), provider: 'cloudflare' }
+  return { ...(await sendViaResend(email)), provider: 'resend' }
+}
 
 export async function sendViaResend(email: OutgoingEmail): Promise<SendResult> {
   const key = process.env.RESEND_API_KEY

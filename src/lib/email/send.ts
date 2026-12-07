@@ -7,7 +7,7 @@ import { db, getEmailSettings, siteUrl } from './config'
 import { unsubscribeApiUrl, type ContactRow } from './contacts'
 import { buildRenderData, type MessageContext } from './context'
 import type { Audience } from './defaults'
-import { sendViaResend, providerConfigured } from './provider'
+import { sendEmail, providerConfigured } from './provider'
 import { renderEmail } from './render'
 import { getTemplate } from './store'
 
@@ -186,7 +186,7 @@ export async function deliverDue(opts: { deadline: number; limit?: number }): Pr
       if (!configured) {
         await finish({
           status: 'queued', send_after: new Date(Date.now() + 15 * 60_000).toISOString(), attempts: Math.max(0, m.attempts - 1),
-          status_reason: providerConfigured() ? 'Waiting: no sender address set in Email settings' : 'Waiting: email provider not configured (RESEND_API_KEY)',
+          status_reason: providerConfigured() ? 'Waiting: no sender address set in Email settings' : 'Waiting: email provider not configured (Cloudflare EMAIL binding or RESEND_API_KEY)',
         })
         stats.held++; continue
       }
@@ -235,7 +235,7 @@ export async function deliverDue(opts: { deadline: number; limit?: number }): Pr
         headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click'
       }
 
-      const result = await sendViaResend({
+      const result = await sendEmail({
         from: `${settings.senderName.replace(/[<>"]/g, '')} <${settings.senderAddress}>`,
         to: m.to_email,
         replyTo: settings.replyTo || undefined,
@@ -245,7 +245,7 @@ export async function deliverDue(opts: { deadline: number; limit?: number }): Pr
         idempotencyKey: m.id,
       })
       if (result.ok) {
-        await finish({ status: 'sent', provider: 'resend', provider_id: result.id, sent_at: new Date().toISOString(), subject: rendered.subject, html, status_reason: null })
+        await finish({ status: 'sent', provider: result.provider, provider_id: result.id, sent_at: new Date().toISOString(), subject: rendered.subject, html, status_reason: null })
         if (contact) await client.from('contacts').update({ last_emailed_at: new Date().toISOString() }).eq('id', contact.id)
         if (m.category === 'marketing' || m.category === 'service') bulkRemaining--
         stats.sent++

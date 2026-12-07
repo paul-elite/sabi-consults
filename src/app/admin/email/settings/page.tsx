@@ -6,7 +6,7 @@ import { EmailShell, StatusBadge, fmtDateTime, send, useApi, useToast } from '@/
 
 interface S {
   settings: { senderName: string; senderAddress: string; replyTo: string; doubleOptIn: boolean; trackOpens: boolean; batchSize: number; dailyLimit: number; notifyRecipients: string[]; unassignedHours: number; reminderHours: number; dayOfHours: number; reactivationDays: number; brandName: string }
-  provider: { apiKey: boolean; webhookSecret: boolean; cronSecret: boolean; siteUrl: string; siteUrlExplicit: boolean }
+  provider: { provider?: string; apiKey: boolean; webhookSecret: boolean; cronSecret: boolean; siteUrl: string; siteUrlExplicit: boolean }
   endpoints: { webhook: string; worker: string }
   domains: { ok: boolean; error?: string; domains?: { name: string; status: string; records?: { record: string; name: string; type: string; value: string; status: string; priority?: number }[] }[] } | null
   scoring: { signal: string; label: string; points: number; max_points: number | null; active: boolean }[]
@@ -56,7 +56,7 @@ function SettingsPage() {
         <section className="card p-5 space-y-4">
           <h2 className="font-medium text-ink">Sender</h2>
           {field('senderName', 'Sender name', { help: 'Shown as “From” in the inbox.' })}
-          {field('senderAddress', 'Sender address', { type: 'email', placeholder: 'hello@sabiconsults.com.ng', help: 'Must be on a domain verified in Resend (with SPF and DKIM), otherwise emails are rejected.' })}
+          {field('senderAddress', 'Sender address', { type: 'email', placeholder: 'hello@sabiconsults.com.ng', help: 'Must be on a domain set up for sending: with Cloudflare, an address @news.sabiconsults.com.ng.' })}
           {field('replyTo', 'Reply-to address', { type: 'email', help: 'Where replies go, e.g. your Google Workspace inbox.' })}
           {field('notifyRecipients', 'Team notifications go to', { help: 'Comma-separated. Used when a lead has no assigned agent. Leave blank to notify all admins.' })}
           <button className="btn btn-md btn-primary" disabled={busy} onClick={() => save({ settings: { senderName: f.senderName, senderAddress: f.senderAddress, replyTo: f.replyTo, notifyRecipients: f.notifyRecipients } })}>Save sender</button>
@@ -65,9 +65,9 @@ function SettingsPage() {
         <section className="card p-5">
           <h2 className="font-medium text-ink mb-2">Connection status</h2>
           <ul className="divide-y divide-neutral-100 text-sm">
-            <Check ok={p.apiKey} label="Resend API key (RESEND_API_KEY)" detail={!p.apiKey && 'Create a key at resend.com → API Keys and add it to Vercel → Settings → Environment Variables, then redeploy.'} />
+            <Check ok={p.apiKey} label={p.provider === 'cloudflare' ? 'Email provider: Cloudflare Email Sending' : p.provider === 'resend' ? 'Email provider: Resend' : 'Email provider'} detail={!p.apiKey && 'Add the EMAIL send_email binding in wrangler.jsonc (Cloudflare Email Sending) or a RESEND_API_KEY secret, then redeploy.'} />
             <Check ok={!!data.settings.senderAddress} label="Sender address" />
-            <Check ok={p.webhookSecret} label="Delivery webhook (RESEND_WEBHOOK_SECRET)" detail={<>In Resend → Webhooks, add <code className="break-all">{data.endpoints.webhook}</code> for all email events, then copy its signing secret into Vercel.{data.lastWebhookAt && <> Last event {fmtDateTime(data.lastWebhookAt)}.</>}</>} />
+            {p.provider !== 'cloudflare' && <Check ok={p.webhookSecret} label="Delivery webhook (RESEND_WEBHOOK_SECRET)" detail={<>In Resend → Webhooks, add <code className="break-all">{data.endpoints.webhook}</code> for all email events, then copy its signing secret into Vercel.{data.lastWebhookAt && <> Last event {fmtDateTime(data.lastWebhookAt)}.</>}</>} />}
             <Check ok={p.cronSecret && workerOk} label="Background worker" detail={<>{p.cronSecret ? '' : 'Set CRON_SECRET in Vercel. '}Supabase runs it every minute{lastRun ? `; last run ${fmtDateTime(lastRun.started_at)}${lastRun.ok === false ? ` (failed: ${lastRun.error})` : ''}` : '; it hasn’t run yet'}.</>} />
             <Check ok={p.siteUrlExplicit} label="Website address for links (NEXT_PUBLIC_SITE_URL)" detail={`Links currently point to ${p.siteUrl}`} />
           </ul>
