@@ -124,20 +124,20 @@ export function NewsletterForm({ districts = DISTRICTS, source = 'newsletter_pag
           ))}
         </div>
       </fieldset>
-      <div className="grid sm:grid-cols-3 gap-4">
+      <div className="grid sm:grid-cols-2 gap-4">
         <div className="form-field">
           <label htmlFor={`${uid}-budget`} className="form-label">Budget up to (₦) <span className="form-label-optional">optional</span></label>
           <input id={`${uid}-budget`} inputMode="numeric" className="form-input" placeholder="e.g. 120,000,000" value={form.maxBudget} onChange={e => setForm({ ...form, maxBudget: e.target.value })} />
         </div>
         <div className="form-field">
           <label htmlFor={`${uid}-beds`} className="form-label">Bedrooms <span className="form-label-optional">optional</span></label>
-          <select id={`${uid}-beds`} className="form-select" value={form.bedrooms} onChange={e => setForm({ ...form, bedrooms: e.target.value })}>
+          <select id={`${uid}-beds`} className="form-input form-select" value={form.bedrooms} onChange={e => setForm({ ...form, bedrooms: e.target.value })}>
             <option value="">Any</option>{[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}+</option>)}
           </select>
         </div>
-        <div className="form-field">
+        <div className="form-field sm:col-span-2">
           <label htmlFor={`${uid}-freq`} className="form-label">How often</label>
-          <select id={`${uid}-freq`} className="form-select" value={form.frequency} onChange={e => setForm({ ...form, frequency: e.target.value })}>
+          <select id={`${uid}-freq`} className="form-input form-select" value={form.frequency} onChange={e => setForm({ ...form, frequency: e.target.value })}>
             <option value="instant">As new listings arrive</option>
             <option value="weekly">Weekly summary</option>
             <option value="important_only">Only important updates</option>
