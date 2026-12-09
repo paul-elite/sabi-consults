@@ -4,37 +4,40 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { ArrowRight01Icon, Cancel01Icon, Menu01Icon, WhatsappIcon } from '@hugeicons/core-free-icons'
+import {
+  ArrowRight01Icon, Cancel01Icon, Menu01Icon, WhatsappIcon,
+  Home01Icon, Building03Icon, MapsLocation01Icon, BookOpen01Icon, File02Icon, News01Icon, Agreement01Icon, UserGroupIcon, Call02Icon,
+} from '@hugeicons/core-free-icons'
 import Logo from './Logo'
-import StickerIcon, { type StickerName } from './StickerIcon'
 import { useBrand, useSiteSettings } from './BrandProvider'
 
-type NavItem = { href: string; label: string; hint: string; icon: StickerName; isNew?: boolean }
+// Menu icons are Hugeicons line icons (the user, 2026-12-09: "update the menu to use hugeicons"), not the stickers
+type NavItem = { href: string; label: string; hint: string; icon: typeof Home01Icon; isNew?: boolean }
 
 // Grouped by what a visitor is trying to do
 const GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Find a property',
     items: [
-      { href: '/', label: 'Home', hint: 'Featured listings and search', icon: 'home' },
-      { href: '/properties', label: 'Properties', hint: 'Browse houses and land', icon: 'listings' },
-      { href: '/map', label: 'Map', hint: 'Search by district', icon: 'map' },
+      { href: '/', label: 'Home', hint: 'Featured listings and search', icon: Home01Icon },
+      { href: '/properties', label: 'Properties', hint: 'Browse houses and land', icon: Building03Icon },
+      { href: '/map', label: 'Map', hint: 'Search by district', icon: MapsLocation01Icon },
     ],
   },
   {
     title: 'Learn',
     items: [
-      { href: '/realtypedia', label: 'Realtypedia', hint: 'Property terms in plain words', icon: 'guides', isNew: true },
-      { href: '/resources', label: 'Resources', hint: 'Forms and checklists', icon: 'documents' },
-      { href: '/blog', label: 'Blog', hint: 'Market news and guides', icon: 'insights' },
+      { href: '/realtypedia', label: 'Realtypedia', hint: 'Property terms in plain words', icon: BookOpen01Icon, isNew: true },
+      { href: '/resources', label: 'Resources', hint: 'Forms and checklists', icon: File02Icon },
+      { href: '/blog', label: 'Blog', hint: 'Market news and guides', icon: News01Icon },
     ],
   },
   {
     title: 'Work with us',
     items: [
-      { href: '/services', label: 'Services', hint: 'Buying, selling and advice', icon: 'verified' },
-      { href: '/about', label: 'About', hint: 'Our team and story', icon: 'clients' },
-      { href: '/contact', label: 'Contact', hint: 'Call, email or visit', icon: 'call' },
+      { href: '/services', label: 'Services', hint: 'Buying, selling and advice', icon: Agreement01Icon },
+      { href: '/about', label: 'About', hint: 'Our team and story', icon: UserGroupIcon },
+      { href: '/contact', label: 'Contact', hint: 'Call, email or visit', icon: Call02Icon },
     ],
   },
 ]
@@ -211,7 +214,9 @@ export default function Header() {
                           aria-current={active ? 'page' : undefined}
                           className="group flex items-center gap-3 min-h-12 px-2 py-1.5 rounded-2xl transition-colors hover:bg-neutral-50"
                         >
-                          <StickerIcon name={item.icon} size={36} className={active ? '' : 'grayscale opacity-60 group-hover:grayscale-0 group-hover:opacity-100 transition'} />
+                          <span aria-hidden="true" className={`grid place-items-center w-10 h-10 shrink-0 rounded-xl transition-colors motion-reduce:transition-none ${active ? 'bg-brand text-on-brand' : 'bg-neutral-100 text-neutral-500 group-hover:bg-brand-soft group-hover:text-brand'}`}>
+                            <HugeiconsIcon icon={item.icon} className="w-5 h-5" strokeWidth={1.7} />
+                          </span>
                           <span className="min-w-0 flex-1">
                             <span className={`flex items-center gap-2 text-lg font-medium leading-tight ${active ? 'text-ink' : 'text-neutral-500 group-hover:text-ink'}`}>
                               {item.label}
