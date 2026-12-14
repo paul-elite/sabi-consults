@@ -36,6 +36,7 @@ const KEYS: Record<string, (v: unknown) => string | null> = {
   replyTo: v => { const s = cleanText(v, 200).toLowerCase(); return s === '' ? '' : isEmail(s) ? s : null },
   doubleOptIn: v => (typeof v === 'boolean' ? String(v) : null),
   trackOpens: v => (typeof v === 'boolean' ? String(v) : null),
+  logoBand: v => (['white', 'cream', 'brand', 'navy'].includes(String(v)) ? String(v) : null),
   batchSize: v => (Number(v) >= 1 && Number(v) <= 200 ? String(Math.round(Number(v))) : null),
   dailyLimit: v => (Number(v) >= 1 && Number(v) <= 100000 ? String(Math.round(Number(v))) : null),
   unassignedHours: v => (Number(v) >= 0.25 && Number(v) <= 168 ? String(Number(v)) : null),
@@ -50,7 +51,7 @@ const KEYS: Record<string, (v: unknown) => string | null> = {
 const COLUMN: Record<string, string> = {
   senderName: 'email_sender_name', senderAddress: 'email_sender_address', replyTo: 'email_reply_to', doubleOptIn: 'email_double_opt_in',
   trackOpens: 'email_tracking_opens', batchSize: 'email_batch_size', dailyLimit: 'email_daily_limit', unassignedHours: 'email_unassigned_hours',
-  reminderHours: 'email_reminder_hours', dayOfHours: 'email_dayof_hours', reactivationDays: 'email_reactivation_days', notifyRecipients: 'email_notify_recipients',
+  reminderHours: 'email_reminder_hours', dayOfHours: 'email_dayof_hours', reactivationDays: 'email_reactivation_days', notifyRecipients: 'email_notify_recipients', logoBand: 'email_logo_band',
 }
 
 export async function PUT(request: NextRequest) {

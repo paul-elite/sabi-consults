@@ -210,17 +210,16 @@ async function reactivation() {
 }
 
 async function weeklyDigest() {
+  // Every subscriber except those who asked for important updates only (the user, 2026-12-13: "a weekly digest").
+  // The listings and article are chosen for each reader when the email is sent.
   const client = db()
   const since = new Date(Date.now() - 7 * 86400_000).toISOString()
-  const { count } = await client.from('properties').select('id', { count: 'exact', head: true }).eq('status', 'available').gte('created_at', since)
-  if (!count) return 0
   const { data } = await client.from('contacts').select('id, email, name').eq('marketing_status', 'subscribed')
-    .eq('frequency', 'weekly').eq('suppressed', false).is('archived_at', null).limit(5000)
+    .neq('frequency', 'important_only').eq('suppressed', false).is('archived_at', null).limit(5000)
   for (const c of data || []) {
-    // The send step skips anyone with no matching new listings
     await queueEmail({
       to: c.email, toName: c.name, contactId: c.id, templateKey: 'weekly_digest', category: 'marketing',
-      context: { properties_mode: 'recent', since }, idempotencyKey: `digest:${c.id}:${dayKey()}`,
+      context: { properties_mode: 'digest', since }, idempotencyKey: `digest:${c.id}:${dayKey()}`,
     })
   }
   return (data || []).length

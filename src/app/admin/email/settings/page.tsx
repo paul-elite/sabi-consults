@@ -5,7 +5,7 @@ import { RequireRole } from '@/components/admin/AdminNav'
 import { EmailShell, StatusBadge, fmtDateTime, send, useApi, useToast } from '@/components/admin/email/ui'
 
 interface S {
-  settings: { senderName: string; senderAddress: string; replyTo: string; doubleOptIn: boolean; trackOpens: boolean; batchSize: number; dailyLimit: number; notifyRecipients: string[]; unassignedHours: number; reminderHours: number; dayOfHours: number; reactivationDays: number; brandName: string }
+  settings: { senderName: string; senderAddress: string; replyTo: string; doubleOptIn: boolean; trackOpens: boolean; batchSize: number; dailyLimit: number; notifyRecipients: string[]; unassignedHours: number; reminderHours: number; dayOfHours: number; reactivationDays: number; brandName: string; brandColor: string; logoBand: string }
   provider: { provider?: string; apiKey: boolean; webhookSecret: boolean; cronSecret: boolean; siteUrl: string; siteUrlExplicit: boolean }
   endpoints: { webhook: string; worker: string }
   domains: { ok: boolean; error?: string; domains?: { name: string; status: string; records?: { record: string; name: string; type: string; value: string; status: string; priority?: number }[] }[] } | null
@@ -29,7 +29,7 @@ function SettingsPage() {
   useEffect(() => {
     if (!data) return
     const s = data.settings
-    setF({ senderName: s.senderName, senderAddress: s.senderAddress, replyTo: s.replyTo, doubleOptIn: s.doubleOptIn, trackOpens: s.trackOpens, batchSize: String(s.batchSize), dailyLimit: String(s.dailyLimit), notifyRecipients: s.notifyRecipients.join(', '), unassignedHours: String(s.unassignedHours), reminderHours: String(s.reminderHours), dayOfHours: String(s.dayOfHours), reactivationDays: String(s.reactivationDays) })
+    setF({ senderName: s.senderName, senderAddress: s.senderAddress, replyTo: s.replyTo, doubleOptIn: s.doubleOptIn, trackOpens: s.trackOpens, batchSize: String(s.batchSize), dailyLimit: String(s.dailyLimit), notifyRecipients: s.notifyRecipients.join(', '), unassignedHours: String(s.unassignedHours), reminderHours: String(s.reminderHours), dayOfHours: String(s.dayOfHours), reactivationDays: String(s.reactivationDays), logoBand: s.logoBand })
     setScoring(data.scoring)
   }, [data])
   if (!data) return <EmailShell title="Email settings"><p className="text-sm text-neutral-400 animate-pulse">Loading…</p></EmailShell>
@@ -87,6 +87,30 @@ function SettingsPage() {
               <p className="text-xs text-neutral-500">Also add a DMARC record at your DNS host: <code>_dmarc</code> TXT <code>v=DMARC1; p=none; rua=mailto:{data.settings.replyTo || 'you@yourdomain'}</code>, tightening to p=quarantine once delivery looks healthy.</p>
             </div>
           )}
+        </section>
+
+        <section className="card p-5 space-y-4">
+          <div>
+            <h2 className="font-medium text-ink">Header</h2>
+            <p className="text-sm text-neutral-500">The band at the top of every email. The logo follows it: the colour logo on light bands, the white logo on dark ones.</p>
+          </div>
+          <div role="radiogroup" aria-label="Header band" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {([['white', 'White', '#ffffff'], ['cream', 'Cream', '#f8f6f3'], ['brand', 'Brand blue', data.settings.brandColor], ['navy', 'Navy', '#0D2543']] as const).map(([key, label, bg]) => {
+              const on = (f.logoBand || data.settings.logoBand) === key
+              const dark = key === 'brand' || key === 'navy'
+              return (
+                <button key={key} type="button" role="radio" aria-checked={on} onClick={() => setF({ ...f, logoBand: key })}
+                  className={`rounded-xl border text-left overflow-hidden transition-[transform,border-color] duration-150 ease-out active:scale-[0.97] ${on ? 'border-brand ring-2 ring-brand/30' : 'border-neutral-200 hover:border-neutral-300'}`}>
+                  <span className="block px-3 py-4" style={{ background: bg, borderBottom: '3px solid #FFC829' }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={dark ? '/email/logo-white.png' : '/email/logo.png'} alt="" className="h-6 w-auto" />
+                  </span>
+                  <span className="block px-3 py-2 text-sm text-ink">{label}</span>
+                </button>
+              )
+            })}
+          </div>
+          <button className="btn btn-md btn-primary" disabled={busy} onClick={() => save({ settings: { logoBand: f.logoBand } }, 'Header saved')}>Save header</button>
         </section>
 
         <section className="card p-5 space-y-4">

@@ -222,7 +222,7 @@ export async function deliverDue(opts: { deadline: number; limit?: number }): Pr
 
       const withLinks = contact && (m.category === 'marketing' || m.category === 'service')
       const rendered = renderEmail(tpl, built.data, {
-        brandName: settings.brandName, brandColor: settings.brandColor, logoUrl: settings.logoUrl,
+        brandName: settings.brandName, brandColor: settings.brandColor, logoUrl: settings.logoUrl, logoBand: settings.logoBand,
         address: settings.address, phone: settings.phone, whatsapp: settings.whatsapp, siteUrl: siteUrl(),
         audience: m.category,
         prefsUrl: withLinks ? String(built.data.vars.prefs_url || '') : undefined,
@@ -291,7 +291,7 @@ export async function previewTemplate(
   }
   for (const [k, v] of Object.entries(sample)) if (vars[k] === undefined || vars[k] === '') vars[k] = v
   return renderEmail(tpl, built.data, {
-    brandName: settings.brandName, brandColor: settings.brandColor, logoUrl: settings.logoUrl, address: settings.address,
+    brandName: settings.brandName, brandColor: settings.brandColor, logoUrl: settings.logoUrl, logoBand: settings.logoBand, address: settings.address,
     phone: settings.phone, whatsapp: settings.whatsapp, siteUrl: siteUrl(), audience: tpl.audience,
     prefsUrl: String(vars.prefs_url), unsubscribeUrl: String(vars.unsubscribe_url),
   })

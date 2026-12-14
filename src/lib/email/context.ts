@@ -10,7 +10,7 @@ export interface MessageContext {
   vars?: Record<string, string | number | boolean | null>
   property_id?: string | null
   property_ids?: string[]
-  properties_mode?: 'similar' | 'match' | 'recent'
+  properties_mode?: 'similar' | 'match' | 'recent' | 'digest'
   since?: string                      // for digests: listings created after this time
   viewing_id?: string | null
   inquiry_id?: string | null
@@ -214,10 +214,33 @@ export async function buildRenderData(
     const interests = (contact?.interests || {}) as Interests
     list = await matchingProperties(interests, { exclude: data.property ? [data.property.id] : [], since: ctx.since, limit: ctx.properties_mode === 'recent' ? 8 : 4 })
     if (!list.length && data.property && ctx.properties_mode === 'match') list = await similarTo(data.property)
+  } else if (ctx.properties_mode === 'digest') {
+    // The weekly digest (2026-12-13): this week's listings that fit what the reader told us, then the newest other
+    // available homes to make four, so a quiet week still has something; and one article, a different one each week.
+    const interests = (contact?.interests || {}) as Interests
+    list = await matchingProperties(interests, { since: ctx.since, limit: 6 })
+    if (!list.length && ctx.since) list = await matchingProperties({}, { since: ctx.since, limit: 6 })
+    if (list.length < 4) {
+      const more = await matchingProperties({}, { exclude: list.map(p => p.id), limit: 4 - list.length })
+      if (more.length) data.more = more
+    }
+    const { data: posts } = await client.from('blogs').select('title, slug, excerpt, cover_image, published_at')
+      .eq('status', 'published').order('published_at', { ascending: false }).limit(12)
+    if (posts?.length) {
+      const fresh = posts.find(b => ctx.since && b.published_at && b.published_at >= ctx.since)
+      const week = Math.floor(Date.now() / (7 * 86400_000))
+      const b = fresh || posts[week % posts.length]
+      data.post = { title: b.title, excerpt: b.excerpt, url: `${site}/blog/${b.slug}`, cover: b.cover_image }
+    }
   }
   if (list.length) data.properties = list
   vars.has_properties = list.length > 0
-  if ((templateKey === 'weekly_digest' || templateKey === 'similar_properties') && !list.length) return { data, skip: 'No matching properties to send' }
+  vars.has_more = !!data.more?.length
+  vars.has_post = !!data.post
+  vars.new_count = list.length
+  vars.new_label = list.length === 1 ? '1 new listing' : `${list.length} new listings`
+  if (ctx.properties_mode === 'digest' && !list.length && !data.more?.length) return { data, skip: 'Nothing available to send' }
+  if (templateKey === 'similar_properties' && !list.length) return { data, skip: 'No matching properties to send' }
 
   // --- lead (mostly for team notifications)
   if (ctx.lead_id) {

@@ -312,15 +312,36 @@ Here are available properties that match what you told us you’re looking for.
 Not quite right? [Update your preferences]({{prefs_url}}).`,
   },
   {
-    key: 'weekly_digest', name: 'Weekly new-listings digest', category: 'property', audience: 'marketing',
-    subject: 'This week’s new listings in Abuja',
+    key: 'weekly_digest', name: 'Weekly digest', category: 'property', audience: 'marketing', version: 2,
+    subject: '[[if has_properties]]{{new_label}} this week[[else]]Homes still available[[endif]] · Sabi Consults',
+    preheader: 'Your Monday round-up of homes and land in Abuja.',
     body: `Hi {{first_name|there}},
 
-Here are the properties listed this week that match your preferences.
+Here’s your weekly round-up from Sabi Consults.
+
+[[if has_properties]]
+## New this week
 
 [[properties]]
+[[endif]]
 
-[[button Browse all properties | {{site_url}}/properties]]`,
+[[if has_more]]
+## Still available
+
+[[more]]
+[[endif]]
+
+[[button Browse all properties | {{site_url}}/properties]]
+
+[[if has_post]]
+## Worth a read
+
+[[post]]
+[[endif]]
+
+Seen something you like? Reply to this email or book an inspection, and we’ll take it from there.
+
+[[whatsapp]]`,
   },
 
   // --------------------------------------------------------------- newsletters

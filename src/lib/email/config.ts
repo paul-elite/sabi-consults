@@ -3,6 +3,7 @@
 // Server-only: imported by API routes and workers, never by client components.
 import { serviceClient } from '@/lib/auth'
 import { providerName } from './provider'
+import { LOGO_BANDS, type LogoBand } from './render'
 
 export type Db = NonNullable<ReturnType<typeof serviceClient>>
 
@@ -41,6 +42,7 @@ export interface EmailSettings {
   phone: string
   whatsapp: string
   address: string
+  logoBand: LogoBand
 }
 
 const num = (v: string | undefined, d: number, min = 0, max = 1e9) => {
@@ -76,6 +78,7 @@ export async function getEmailSettings(fresh = false): Promise<EmailSettings> {
     phone: s.phone_number || '',
     whatsapp: (s.whatsapp_number || '').replace(/\D/g, ''),
     address: s.address || '',
+    logoBand: (LOGO_BANDS as string[]).includes(s.email_logo_band) ? s.email_logo_band as LogoBand : 'white',
   }
   cache = { at: Date.now(), value }
   return value

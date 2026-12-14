@@ -28,6 +28,8 @@ export interface RenderData {
   vars: Record<string, string | number | boolean | null | undefined>
   property?: PropertyLite | null
   properties?: PropertyLite[]
+  more?: PropertyLite[]              // the weekly digest's "Still available" top-up
+  post?: { title: string; excerpt?: string | null; url: string; cover?: string | null } | null
   agent?: { name: string; phone?: string | null; email?: string | null } | null
   inspection?: { rows: [string, string][] } | null
   enquiry?: { rows: [string, string][] } | null
@@ -35,10 +37,20 @@ export interface RenderData {
   transaction?: { rows: [string, string][] } | null
 }
 
+/** The email header band (2026-12-14, the user: "a logo band that decides the background the logo stays on").
+    Light bands carry the full-colour logo, dark bands the white one. */
+export type LogoBand = 'white' | 'cream' | 'brand' | 'navy'
+export const LOGO_BANDS: LogoBand[] = ['white', 'cream', 'brand', 'navy']
+export const isDarkBand = (b: LogoBand) => b === 'brand' || b === 'navy'
+export function bandColor(b: LogoBand, brandColor: string): string {
+  return b === 'white' ? '#ffffff' : b === 'cream' ? '#f8f6f3' : b === 'navy' ? '#0D2543' : brandColor
+}
+
 export interface LayoutOptions {
   brandName: string
   brandColor: string
   logoUrl?: string
+  logoBand?: LogoBand                // the header band's colour; the logo is chosen to sit on it
   address?: string
   phone?: string
   whatsapp?: string
@@ -212,6 +224,19 @@ ${img ? `<td width="132" style="padding:10px 0 10px 10px;vertical-align:top"><a 
 </td></tr></table>`
 }
 
+// An article from the blog (the weekly digest): cover, title, a line of excerpt
+function postCard(post: NonNullable<RenderData['post']>, o: LayoutOptions): string {
+  const img = absoluteUrl(post.cover || undefined, o.siteUrl)
+  const ex = (post.excerpt || '').trim()
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 18px;border:1px solid #e6e6e6;border-radius:10px"><tr><td style="padding:0">
+${img ? `<a href="${esc(post.url)}"><img src="${esc(img)}" width="560" alt="" style="display:block;width:100%;height:auto;border-radius:10px 10px 0 0;border:0"></a>` : ''}
+<div style="padding:14px 16px">
+<p style="margin:0 0 6px;${FONT};font-size:16px;font-weight:bold;line-height:1.35"><a href="${esc(post.url)}" style="color:#1a1a1a;text-decoration:none">${esc(post.title)}</a></p>
+${ex ? `<p style="margin:0 0 8px;${FONT};font-size:14px;line-height:1.55;color:#3c4043">${esc(ex.length > 180 ? ex.slice(0, 177) + '…' : ex)}</p>` : ''}
+<p style="margin:0;${FONT};font-size:14px"><a href="${esc(post.url)}" style="color:${o.brandColor};font-weight:bold;text-decoration:none">Read the article →</a></p>
+</div></td></tr></table>`
+}
+
 const propertyText = (p: PropertyLite, site: string) =>
   `${p.title} (${p.district})\n${propertyPrice(p)} · ${propertyFactsLine(p)}\n${propertyUrl(p, site)}`
 
@@ -269,6 +294,10 @@ export function renderEmail(
           html.push(propertyCard(data.property, o)); text.push(propertyText(data.property, o.siteUrl))
         } else if (name === 'properties' && data.properties?.length) {
           for (const p of data.properties) { html.push(propertyRow(p, o)); text.push(propertyText(p, o.siteUrl)) }
+        } else if (name === 'more' && data.more?.length) {
+          for (const p of data.more) { html.push(propertyRow(p, o)); text.push(propertyText(p, o.siteUrl)) }
+        } else if (name === 'post' && data.post) {
+          html.push(postCard(data.post, o)); text.push(`${data.post.title}\n${data.post.url}`)
         } else if (name === 'agent' && data.agent) {
           html.push(agentCard(data.agent))
           text.push(`Your consultant: ${data.agent.name}${data.agent.phone ? `, ${data.agent.phone}` : ''}${data.agent.email ? `, ${data.agent.email}` : ''}`)
@@ -324,13 +353,17 @@ function layout(subject: string, preheader: string, content: string, o: LayoutOp
      white logo and a thin gold line under it, the message, then a footer band with the office's
      address, phone and WhatsApp, why the email came and (for follow-up and marketing) the links to
      change preferences. Tables and inline styles, so Gmail, Outlook and Apple Mail agree.
-     The logo: SVG doesn't show in Gmail or Outlook, so the header uses a PNG. A raster logo set in the
-     site's branding is shown on a white header instead (its colours are unknown); otherwise the
-     built-in white Sabi logo goes on the brand colour. */
+     The logo: SVG doesn't show in Gmail or Outlook, so the header uses a PNG. The band colour is a setting
+     (Email settings → Header); the logo follows it: colour logo on white or cream, white logo on blue or navy.
+     A raster logo set in the site's branding is used as is, on whichever band is chosen. */
   const custom = o.logoUrl && /\.(png|jpe?g|gif|webp)(\?|$)/i.test(o.logoUrl) ? absoluteUrl(o.logoUrl, o.siteUrl) : ''
-  const logo = custom || absoluteUrl('/email/logo-white.png', o.siteUrl)
-  const headBg = custom ? '#ffffff' : o.brandColor
-  const header = `<a href="${esc(o.siteUrl)}" data-notrack="1" style="text-decoration:none"><img src="${esc(logo)}" alt="${esc(o.brandName)}" height="34" style="display:block;height:34px;width:auto;border:0;${FONT};font-size:18px;font-weight:bold;color:${custom ? o.brandColor : '#ffffff'}"></a>`
+  const band: LogoBand = o.logoBand || (custom ? 'white' : 'brand')
+  const dark = isDarkBand(band)
+  const logo = custom || absoluteUrl(dark ? '/email/logo-white.png' : '/email/logo.png', o.siteUrl)
+  const headBg = bandColor(band, o.brandColor)
+  // a light band needs an edge against the white card
+  const headEdge = band === 'white' ? 'border-bottom:1px solid #ece8e1;' : ''
+  const header = `<a href="${esc(o.siteUrl)}" data-notrack="1" style="text-decoration:none"><img src="${esc(logo)}" alt="${esc(o.brandName)}" height="34" style="display:block;height:34px;width:auto;border:0;${FONT};font-size:18px;font-weight:bold;color:${dark ? '#ffffff' : o.brandColor}"></a>`
   const why = o.audience === 'marketing'
     ? 'You’re receiving this because you subscribed to updates from us.'
     : o.audience === 'service'
@@ -362,7 +395,7 @@ function layout(subject: string, preheader: string, content: string, o: LayoutOp
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${GROUND}">
 <tr><td align="center" class="wrap" style="padding:32px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="card" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden">
-<tr><td class="head" style="padding:22px 32px;background:${headBg};border-radius:16px 16px 0 0">${header}</td></tr>
+<tr><td class="head" style="padding:22px 32px;background:${headBg};${headEdge}border-radius:16px 16px 0 0">${header}</td></tr>
 <tr><td style="height:4px;line-height:4px;font-size:0;background:${GOLD}">&nbsp;</td></tr>
 <tr><td class="pad" style="padding:32px 36px 14px">${content}</td></tr>
 <tr><td class="pad" style="padding:22px 36px 26px;background:${SURFACE};border-top:1px solid #ece8e1;border-radius:0 0 16px 16px">
