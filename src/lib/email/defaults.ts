@@ -312,47 +312,43 @@ Here are available properties that match what you told us you’re looking for.
 Not quite right? [Update your preferences]({{prefs_url}}).`,
   },
   {
-    key: 'weekly_digest', name: 'Weekly digest', category: 'property', audience: 'marketing', version: 3,
-    subject: '[[if has_properties]]{{new_label}} for you this week[[else]]Your Monday homes round-up[[endif]] · Sabi Consults',
-    preheader: 'Fresh homes and land in Abuja, plus something good to read with your coffee.',
-    // Written as a note from the team, not a list (the user, 2026-12-14: "a little conversation")
+    key: 'weekly_digest', name: 'Weekly digest', category: 'property', audience: 'marketing', version: 4,
+    subject: '[[if has_properties]]This week on Sabi: {{new_label}}[[else]]This week on Sabi: what’s on the market[[endif]]',
+    preheader: 'A short update on listings in Abuja, and something useful to read.',
+    // A calm, informative update, not a sales push (the user, 2026-12-14: "not too salesy… more informative, and not pushing").
+    // No urgency, no "don't miss", no inspection ask; one quiet way to reach us at the end.
     body: `Hi {{first_name|there}},
 
-Happy Monday! We hope your week is off to a good start.
+Here’s a short update on what’s happening on our listings this week.
 
 [[if has_properties]]
-We’ve got {{new_label}} for you this week, picked to fit what you told us you’re looking for. Here they are:
-
 ## New this week
+
+{{new_label}} went up this week. Prices, sizes and locations are below, and each one links to the full details.
 
 [[properties]]
 [[else]]
-It’s been a quiet week for new listings, so nothing fresh to show you just yet. There’s still plenty worth a look, though.
+No new listings went up this week.
 [[endif]]
 
 [[if has_more]]
-## Still available
+## Also on the market
 
-[[if has_properties]]And in case you missed them, these ones are still on the market:[[else]]These ones are still on the market and worth a second look:[[endif]]
+[[if has_properties]]For reference, these are still available:[[else]]For reference, these are the most recent listings that are still available:[[endif]]
 
 [[more]]
 [[endif]]
 
-[[button Browse all properties | {{site_url}}/properties]]
-
 [[if has_post]]
-## Worth a read
+## Worth knowing
 
-Got a few minutes with your coffee? We think you’ll like this one:
+From our blog, in case it’s useful:
 
 [[post]]
 [[endif]]
 
-If anything here catches your eye, just hit reply. It comes straight to us, and we’re happy to answer questions or set up an inspection for you. Prefer to chat? We’re on WhatsApp too.
+You can see every listing at [sabiconsults.com.ng/properties]({{site_url}}/properties). If you ever have a question, just reply to this email.
 
-[[whatsapp]]
-
-Have a lovely week,
 The Sabi Consults team`,
   },
 
