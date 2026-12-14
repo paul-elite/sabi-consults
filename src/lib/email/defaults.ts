@@ -312,21 +312,28 @@ Here are available properties that match what you told us you’re looking for.
 Not quite right? [Update your preferences]({{prefs_url}}).`,
   },
   {
-    key: 'weekly_digest', name: 'Weekly digest', category: 'property', audience: 'marketing', version: 2,
-    subject: '[[if has_properties]]{{new_label}} this week[[else]]Homes still available[[endif]] · Sabi Consults',
-    preheader: 'Your Monday round-up of homes and land in Abuja.',
+    key: 'weekly_digest', name: 'Weekly digest', category: 'property', audience: 'marketing', version: 3,
+    subject: '[[if has_properties]]{{new_label}} for you this week[[else]]Your Monday homes round-up[[endif]] · Sabi Consults',
+    preheader: 'Fresh homes and land in Abuja, plus something good to read with your coffee.',
+    // Written as a note from the team, not a list (the user, 2026-12-14: "a little conversation")
     body: `Hi {{first_name|there}},
 
-Here’s your weekly round-up from Sabi Consults.
+Happy Monday! We hope your week is off to a good start.
 
 [[if has_properties]]
+We’ve got {{new_label}} for you this week, picked to fit what you told us you’re looking for. Here they are:
+
 ## New this week
 
 [[properties]]
+[[else]]
+It’s been a quiet week for new listings, so nothing fresh to show you just yet. There’s still plenty worth a look, though.
 [[endif]]
 
 [[if has_more]]
 ## Still available
+
+[[if has_properties]]And in case you missed them, these ones are still on the market:[[else]]These ones are still on the market and worth a second look:[[endif]]
 
 [[more]]
 [[endif]]
@@ -336,12 +343,17 @@ Here’s your weekly round-up from Sabi Consults.
 [[if has_post]]
 ## Worth a read
 
+Got a few minutes with your coffee? We think you’ll like this one:
+
 [[post]]
 [[endif]]
 
-Seen something you like? Reply to this email or book an inspection, and we’ll take it from there.
+If anything here catches your eye, just hit reply. It comes straight to us, and we’re happy to answer questions or set up an inspection for you. Prefer to chat? We’re on WhatsApp too.
 
-[[whatsapp]]`,
+[[whatsapp]]
+
+Have a lovely week,
+The Sabi Consults team`,
   },
 
   // --------------------------------------------------------------- newsletters

@@ -357,7 +357,7 @@ function layout(subject: string, preheader: string, content: string, o: LayoutOp
      (Email settings → Header); the logo follows it: colour logo on white or cream, white logo on blue or navy.
      A raster logo set in the site's branding is used as is, on whichever band is chosen. */
   const custom = o.logoUrl && /\.(png|jpe?g|gif|webp)(\?|$)/i.test(o.logoUrl) ? absoluteUrl(o.logoUrl, o.siteUrl) : ''
-  const band: LogoBand = o.logoBand || (custom ? 'white' : 'brand')
+  const band: LogoBand = o.logoBand || 'white'
   const dark = isDarkBand(band)
   const logo = custom || absoluteUrl(dark ? '/email/logo-white.png' : '/email/logo.png', o.siteUrl)
   const headBg = bandColor(band, o.brandColor)
