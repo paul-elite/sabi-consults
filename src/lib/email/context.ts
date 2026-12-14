@@ -239,6 +239,7 @@ export async function buildRenderData(
   vars.has_post = !!data.post
   vars.new_count = list.length
   vars.new_label = list.length === 1 ? '1 new listing' : `${list.length} new listings`
+  vars.new_summary = newListingsSummary(list)
   if (ctx.properties_mode === 'digest' && !list.length && !data.more?.length) return { data, skip: 'Nothing available to send' }
   if (templateKey === 'similar_properties' && !list.length) return { data, skip: 'No matching properties to send' }
 
@@ -305,4 +306,30 @@ export async function agentFor(ctx: MessageContext): Promise<{ id: string; name:
   if (!id && ctx.lead_id) id = (await client.from('leads').select('assigned_to').eq('id', ctx.lead_id).maybeSingle()).data?.assigned_to
   const a = await agentById(id)
   return a ? { id: a.id, name: a.name, email: a.email } : null
+}
+
+/* The digest's opening line about new listings, specific rather than a bare count (the user, 2026-12-14:
+   "2 new listings went up is a little too vague"). Names what went up, where, what kind, and the lowest price:
+   "Two new listings went up this week: Royal Palm Estates in Hutu and Adiva Residence in Katampe Extension.
+    Both are land, with prices from ₦15,400,000." */
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
+export function newListingsSummary(list: PropertyLite[]): string {
+  if (!list.length) return ''
+  const name = (p: PropertyLite) => {
+    const t = p.title.replace(new RegExp(`,\\s*${p.district.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i'), '').trim()
+    return t.toLowerCase().includes(p.district.toLowerCase()) ? t : `${t} in ${p.district}`
+  }
+  const shown = list.slice(0, 3).map(name)
+  const rest = list.length - shown.length
+  const names = rest > 0 ? `${shown.join(', ')} and ${rest} more`
+    : shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}` : shown[0]
+  const n = list.length
+  const count = `${WORDS[n] || n} new listing${n === 1 ? '' : 's'}`
+  const land = list.filter(p => p.type === 'land').length
+  const kind = land === n ? (n === 1 ? 'It’s land' : n === 2 ? 'Both are land' : 'All are land')
+    : land === 0 ? (n === 1 ? 'It’s a home' : n === 2 ? 'Both are homes' : 'All are homes')
+    : `${WORDS[land] || land} ${land === 1 ? 'is' : 'are'} land and ${WORDS[n - land]?.toLowerCase() || n - land} ${n - land === 1 ? 'is a home' : 'are homes'}`
+  const prices = list.map(p => p.price).filter(x => x > 0)
+  const from = prices.length ? `, ${n === 1 ? "" : "with prices "}from ${formatNaira(Math.min(...prices))}` : ''
+  return `${count} went up this week: ${names}. ${kind}${from}.`
 }

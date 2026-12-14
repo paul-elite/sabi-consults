@@ -312,7 +312,7 @@ Here are available properties that match what you told us you’re looking for.
 Not quite right? [Update your preferences]({{prefs_url}}).`,
   },
   {
-    key: 'weekly_digest', name: 'Weekly digest', category: 'property', audience: 'marketing', version: 4,
+    key: 'weekly_digest', name: 'Weekly digest', category: 'property', audience: 'marketing', version: 5,
     subject: '[[if has_properties]]This week on Sabi: {{new_label}}[[else]]This week on Sabi: what’s on the market[[endif]]',
     preheader: 'A short update on listings in Abuja, and something useful to read.',
     // A calm, informative update, not a sales push (the user, 2026-12-14: "not too salesy… more informative, and not pushing").
@@ -324,7 +324,7 @@ Here’s a short update on what’s happening on our listings this week.
 [[if has_properties]]
 ## New this week
 
-{{new_label}} went up this week. Prices, sizes and locations are below, and each one links to the full details.
+{{new_summary}} The details are below, and each one links to its full listing.
 
 [[properties]]
 [[else]]
